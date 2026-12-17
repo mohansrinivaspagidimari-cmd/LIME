@@ -1,0 +1,451 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Understanding LIME - Explainable AI Blog</title>
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: #eaf5ee;
+    color: #243b32;
+    line-height: 1.8;
+}
+
+header {
+    background: linear-gradient(135deg, #164b3b, #39856a);
+    color: white;
+    padding: 65px 20px;
+    text-align: center;
+}
+
+header h1 {
+    font-size: 38px;
+    margin-bottom: 15px;
+}
+
+header p {
+    font-size: 17px;
+    color: #d8eee2;
+}
+
+nav {
+    background: #123b30;
+    padding: 15px;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+nav a {
+    color: white;
+    text-decoration: none;
+    margin: 0 13px;
+    font-size: 14px;
+}
+
+nav a:hover {
+    color: #a7e6c4;
+}
+
+.container {
+    max-width: 1050px;
+    margin: 35px auto;
+    padding: 0 20px;
+}
+
+section {
+    background: #ffffff;
+    padding: 30px;
+    margin-bottom: 25px;
+    border-radius: 14px;
+    box-shadow: 0 5px 18px rgba(24, 70, 48, 0.08);
+}
+
+h2 {
+    color: #176348;
+    margin-bottom: 16px;
+    border-left: 5px solid #52a982;
+    padding-left: 12px;
+}
+
+h3 {
+    color: #28775a;
+    margin: 20px 0 10px;
+}
+
+p {
+    margin-bottom: 14px;
+}
+
+ul, ol {
+    margin-left: 25px;
+    margin-bottom: 15px;
+}
+
+li {
+    margin-bottom: 8px;
+}
+
+.highlight {
+    background: #e2f4e9;
+    border-left: 4px solid #31966a;
+    padding: 18px;
+    border-radius: 8px;
+    margin: 18px 0;
+}
+
+code {
+    color: #b8f0cc;
+    background: #173b30;
+    padding: 3px 6px;
+    border-radius: 4px;
+}
+
+pre {
+    background: #173b30;
+    color: #d8f4e2;
+    padding: 22px;
+    border-radius: 10px;
+    overflow-x: auto;
+    margin: 18px 0;
+    line-height: 1.6;
+}
+
+pre code {
+    padding: 0;
+}
+
+.workflow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 15px;
+    margin-top: 20px;
+}
+
+.step {
+    background: #e4f4e9;
+    border: 1px solid #b8ddc6;
+    padding: 20px;
+    text-align: center;
+    border-radius: 10px;
+    font-weight: 600;
+    color: #176348;
+}
+
+footer {
+    background: #123b30;
+    color: white;
+    text-align: center;
+    padding: 25px;
+    margin-top: 40px;
+}
+
+@media(max-width: 650px) {
+    header h1 {
+        font-size: 27px;
+    }
+
+    nav a {
+        display: inline-block;
+        margin: 5px;
+    }
+
+    section {
+        padding: 22px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <h1>Local Interpretable Model-Agnostic Explanations (LIME)</h1>
+    <p>Understanding Machine Learning Predictions Through Explainable AI</p>
+</header>
+
+<nav>
+    <a href="#intro">Introduction</a>
+    <a href="#working">Working</a>
+    <a href="#implementation">Python</a>
+    <a href="#advantages">Advantages</a>
+    <a href="#conclusion">Conclusion</a>
+</nav>
+
+<div class="container">
+
+<section id="intro">
+    <h2>1. Introduction to LIME</h2>
+    <p>
+        Machine Learning models are widely used in healthcare, banking,
+        education, business, and many other fields. These models can make
+        predictions, but sometimes it is difficult to understand why a
+        particular prediction was made.
+    </p>
+    <p>
+        LIME stands for <b>Local Interpretable Model-Agnostic Explanations</b>.
+        It is an Explainable Artificial Intelligence (XAI) technique that
+        helps us understand the reasons behind an individual machine
+        learning prediction.
+    </p>
+    <div class="highlight">
+        <b>Simple Definition:</b> LIME explains why a machine learning model
+        made a particular prediction by creating a simpler, understandable
+        model around that specific prediction.
+    </div>
+</section>
+
+<section>
+    <h2>2. What is Explainable AI?</h2>
+    <p>
+        Explainable AI (XAI) refers to methods that help humans understand
+        how artificial intelligence systems produce their results.
+    </p>
+    <p>
+        For example, a machine learning model may predict that a customer
+        will not repay a loan. Explainable AI helps identify which input
+        features influenced that prediction.
+    </p>
+</section>
+
+<section>
+    <h2>3. Why is LIME Important?</h2>
+    <ul>
+        <li><b>Transparency:</b> Helps explain individual predictions.</li>
+        <li><b>Trust:</b> Makes model decisions easier to understand.</li>
+        <li><b>Debugging:</b> Helps identify unexpected model behaviour.</li>
+        <li><b>Decision Support:</b> Helps people examine model outputs.</li>
+        <li><b>Model Flexibility:</b> Works with many types of machine
+        learning models.</li>
+    </ul>
+</section>
+
+<section id="working">
+    <h2>4. How Does LIME Work?</h2>
+    <p>
+        LIME explains a prediction by examining nearby variations of the
+        selected input. It observes how the original model responds to
+        those variations and uses the results to fit a simple local model.
+    </p>
+
+    <div class="workflow">
+        <div class="step">1. Select an Input</div>
+        <div class="step">2. Create Variations</div>
+        <div class="step">3. Get Predictions</div>
+        <div class="step">4. Fit a Simple Model</div>
+        <div class="step">5. Explain the Result</div>
+    </div>
+
+    <h3>Step-by-Step Explanation</h3>
+    <ol>
+        <li>Select the specific prediction that needs explanation.</li>
+        <li>Create small variations of the selected input data.</li>
+        <li>Ask the original machine learning model to predict those variations.</li>
+        <li>Give more importance to variations closer to the original input.</li>
+        <li>Train a simple interpretable model, such as a linear model.</li>
+        <li>Display the features that influenced the selected prediction.</li>
+    </ol>
+</section>
+
+<section>
+    <h2>5. Types of LIME Explanations</h2>
+
+    <h3>Tabular Explanation</h3>
+    <p>
+        Used for structured datasets containing rows and columns,
+        such as customer records, medical measurements, and financial data.
+    </p>
+
+    <h3>Text Explanation</h3>
+    <p>
+        Explains text classification predictions by identifying words
+        that influence the result, such as positive or negative sentiment.
+    </p>
+
+    <h3>Image Explanation</h3>
+    <p>
+        Explains image classification predictions by identifying
+        important image regions, often using superpixels.
+    </p>
+</section>
+
+<section id="implementation">
+    <h2>6. Implementing LIME Using Python</h2>
+    <p>
+        We can implement LIME using Python libraries such as
+        Scikit-learn and LIME. The following example uses a
+        classification model with the Breast Cancer Wisconsin dataset.
+    </p>
+
+    <h3>Step 1: Install Required Libraries</h3>
+    <pre><code>pip install lime scikit-learn matplotlib pandas numpy</code></pre>
+
+    <h3>Step 2: Import Libraries</h3>
+    <pre><code>import numpy as np
+from sklearn.datasets import load_breast_cancer
+from sklearn.model_selection import train_test_split
+from sklearn.ensemble import RandomForestClassifier
+from lime.lime_tabular import LimeTabularExplainer</code></pre>
+
+    <h3>Step 3: Load the Dataset</h3>
+    <pre><code>data = load_breast_cancer()
+
+X = data.data
+y = data.target
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y,
+    test_size=0.2,
+    random_state=42
+)</code></pre>
+
+    <h3>Step 4: Train the Machine Learning Model</h3>
+    <pre><code>model = RandomForestClassifier(
+    n_estimators=100,
+    random_state=42
+)
+
+model.fit(X_train, y_train)
+
+print("Model Accuracy:",
+      model.score(X_test, y_test))</code></pre>
+
+    <h3>Step 5: Create the LIME Explainer</h3>
+    <pre><code>explainer = LimeTabularExplainer(
+    training_data=X_train,
+    feature_names=data.feature_names,
+    class_names=data.target_names,
+    mode="classification"
+)</code></pre>
+
+    <h3>Step 6: Explain One Prediction</h3>
+    <pre><code>instance = X_test[0]
+
+explanation = explainer.explain_instance(
+    data_row=instance,
+    predict_fn=model.predict_proba,
+    num_features=5
+)
+
+explanation.show_in_notebook(
+    show_table=True
+)</code></pre>
+
+    <h3>Step 7: Display Explanation</h3>
+    <pre><code>explanation.as_pyplot_figure()
+
+import matplotlib.pyplot as plt
+plt.tight_layout()
+plt.show()</code></pre>
+
+    <div class="highlight">
+        <b>Expected Output:</b> LIME displays a feature contribution
+        explanation for the selected prediction. It shows which features
+        support or oppose the predicted class. The actual output depends
+        on the selected test record and trained model.
+    </div>
+</section>
+
+<section>
+    <h2>7. Understanding LIME Output</h2>
+    <p>
+        LIME generally displays a list or chart of important features
+        and their local contributions to a particular prediction.
+    </p>
+    <ul>
+        <li><b>Positive contribution:</b> Supports the selected class.</li>
+        <li><b>Negative contribution:</b> Opposes the selected class.</li>
+        <li><b>Feature:</b> An input variable used by the model.</li>
+        <li><b>Weight:</b> The feature's contribution in the local explanation.</li>
+    </ul>
+    <p>
+        These contributions describe the local explanation, not necessarily
+        the overall behaviour of the complete machine learning model.
+    </p>
+</section>
+
+<section id="advantages">
+    <h2>8. Advantages of LIME</h2>
+    <ul>
+        <li>Easy-to-understand explanations.</li>
+        <li>Can explain different machine learning model types.</li>
+        <li>Supports text, image, and tabular data.</li>
+        <li>Useful for model debugging.</li>
+        <li>Does not require changing the original model.</li>
+    </ul>
+
+    <h2>9. Limitations of LIME</h2>
+    <ul>
+        <li>Explanations can change with different random samples.</li>
+        <li>It explains individual predictions, not the entire model.</li>
+        <li>Results depend on the neighbourhood and settings selected.</li>
+        <li>A simple local explanation may not perfectly represent a complex model.</li>
+        <li>Correlated features can make explanations harder to interpret.</li>
+    </ul>
+</section>
+
+<section>
+    <h2>10. Applications of LIME</h2>
+    <ul>
+        <li><b>Healthcare:</b> Understanding individual prediction results.</li>
+        <li><b>Banking:</b> Examining factors influencing credit predictions.</li>
+        <li><b>Marketing:</b> Understanding customer classification.</li>
+        <li><b>Education:</b> Explaining student performance predictions.</li>
+        <li><b>Business:</b> Understanding customer churn predictions.</li>
+    </ul>
+</section>
+
+<section>
+    <h2>11. LIME vs SHAP</h2>
+    <p>
+        LIME and SHAP are popular Explainable AI techniques, but they
+        use different approaches to explain machine learning predictions.
+    </p>
+
+    <ul>
+        <li><b>LIME:</b> Builds a simple local model around one prediction.</li>
+        <li><b>SHAP:</b> Uses Shapley values to assign feature contributions.</li>
+        <li><b>LIME:</b> Often provides a quick local explanation.</li>
+        <li><b>SHAP:</b> Provides a consistent feature attribution framework
+        with useful local and global summaries.</li>
+    </ul>
+</section>
+
+<section id="conclusion">
+    <h2>12. Conclusion</h2>
+    <p>
+        LIME is an important technique in Explainable Artificial
+        Intelligence. It helps users understand why a machine learning
+        model made a particular prediction by creating a simpler
+        interpretable explanation around that prediction.
+    </p>
+    <p>
+        By using LIME with Python and Scikit-learn, data science students
+        can explore model behaviour, understand feature contributions,
+        and build more transparent machine learning applications.
+    </p>
+
+    <div class="highlight">
+        <b>Key Takeaway:</b> LIME makes complex machine learning predictions
+        easier to understand by explaining them locally.
+    </div>
+</section>
+
+</div>
+
+<footer>
+    <p>© 2026 | Explainable AI Blog</p>
+    <p>Learning Machine Learning • Data Science • Artificial Intelligence</p>
+</footer>
+
+</body>
+</html>
